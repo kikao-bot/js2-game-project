@@ -1,76 +1,52 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma"; // ปรับ path ตามโครงสร้างโปรเจกต์ของคุณ
 import bcrypt from "bcryptjs";
 
-import { prisma } from "@/lib/prisma";
-
-export async function POST(req: Request) {
+export async function POST(request: Request) {
   try {
-    const body = await req.json();
-
+    const body = await request.json();
     const { username, password } = body;
 
     if (!username || !password) {
       return NextResponse.json(
-        {
-          message: "Username and password required",
-        },
-        {
-          status: 400,
-        }
+        { error: "Missing username or password" },
+        { status: 400 }
       );
     }
 
-    const existingUser =
-      await prisma.user.findUnique({
-        where: {
-          username,
-        },
-      });
+    // เช็กว่ามี Username นี้ในระบบหรือยัง
+    const existingUser = await prisma.user.findUnique({
+      where: { username },
+    });
 
     if (existingUser) {
       return NextResponse.json(
-        {
-          message: "Username already exists",
-        },
-        {
-          status: 409,
-        }
+        { error: "Username already exists" },
+        { status: 400 }
       );
     }
 
-    const hashedPassword =
-      await bcrypt.hash(password, 10);
+    // Hash รหัสผ่าน (ความเร็วมาตรฐาน 10 rounds ไม่หน่วงเครื่อง)
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    const user =
-      await prisma.user.create({
-        data: {
-          username,
-          password: hashedPassword,
-        },
-      });
+    // บันทึก User ใหม่ลง Database (กำหนด role เริ่มต้นเป็น USER)
+    const newUser = await prisma.user.create({
+      data: {
+        username,
+        password: hashedPassword,
+        role: "USER",
+      },
+    });
 
     return NextResponse.json(
-      {
-        message: "Register successful",
-        user: {
-          id: user.id,
-          username: user.username,
-        },
-      },
-      {
-        status: 201,
-      }
+      { message: "User registered successfully", userId: newUser.id },
+      { status: 201 }
     );
   } catch (error) {
-    console.error(error);
-
+    console.error("Register error:", error);
     return NextResponse.json(
-      {
-        message: "Server error",
-      },
-      {
-        status: 500,
-      }
+      { error: "Internal Server Error" },
+      { status: 500 }
     );
   }
 }

@@ -1,15 +1,13 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   async rewrites() {
     return [
       {
-        source: "/api/:path*",
-        destination:
-          "http://localhost:3001/api/:path*",
+        source: '/api/:path*',
+        destination: 'http://localhost:3000/api/:path*', // ส่งต่อไปที่ back-end พอร์ต 3000
       },
     ];
-  }
+  },
 };
 
-export default nextConfig;
+module.exports = nextConfig;

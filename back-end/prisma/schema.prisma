@@ -6,19 +6,57 @@ datasource db {
   provider = "mysql"
 }
 
-model User {
-  id        Int      @id @default(autoincrement())
-  username  String   @unique
-  password  String
-  todos     Todo[]
-  createdAt DateTime @default(now())
+enum Role {
+  USER
+  ADMIN
 }
 
-model Todo {
+model User {
+  id        Int       @id @default(autoincrement())
+  username  String    @unique
+  password  String
+  role      Role      @default(USER)
+  puzzles   Puzzle[]
+  attempts  Attempt[]
+  createdAt DateTime  @default(now())
+}
+
+model Puzzle {
+  id          Int       @id @default(autoincrement())
+  title       String
+  description String?   @db.Text
+  imageUrl    String?   @db.VarChar(500)
+  isActive    Boolean   @default(true)
+  createdById Int?
+  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  choices     Choice[]
+  attempts    Attempt[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Choice {
   id        Int      @id @default(autoincrement())
-  title     String
-  completed Boolean  @default(false)
-  userId    Int
-  user      User     @relation(fields: [userId], references: [id])
+  text      String
+  isCorrect Boolean  @default(false)
+  order     Int      @default(0)
+  puzzleId  Int
+  puzzle    Puzzle   @relation(fields: [puzzleId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
+  @@index([puzzleId])
+}
+
+model Attempt {
+  id                Int      @id @default(autoincrement())
+  userId            Int?
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  puzzleId          Int
+  puzzle            Puzzle   @relation(fields: [puzzleId], references: [id], onDelete: Cascade)
+  selectedChoiceIds Json
+  isCorrect         Boolean
+  createdAt         DateTime @default(now())
+
+  @@index([puzzleId])
+  @@index([userId])
 }

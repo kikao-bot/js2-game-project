@@ -1,0 +1,5 @@
+# Root-level generated/cleanup files
+*.log
+test-write.txt
+scripts/
+
